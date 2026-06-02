@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คู่มือสุขภาพวัยเก๋า - E-Book Infographics</title>
+    <!--นำเข้า Turn.js และ jQuery สำหรับเอฟเฟกต์พลิกหน้าหนังสือ-->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/turn.js/3/turn.min.js"></script>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: radial-gradient(circle, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'ChulaCharasNew', 'Helvetica Neue', Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+        header {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        header h1 {
+            color: #2c3e50;
+            font-size: 1.8rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        header p {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+        /* Container สำหรับจัดการขนาด E-Book ให้ยืดหยุ่น */
+        .ebook-container {
+            width: 100%;
+            max-width: 550px; /* อิงตามสัดส่วนแนวตั้งของอินโฟกราฟิก */
+            aspect-ratio: 1 / 1;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #ebook {
+            width: 100%;
+            height: 100%;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        .page {
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .page img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* รักษาอัตราส่วนภาพไม่ให้บิดเบี้ยว */
+            pointer-events: none;
+        }
+        /* ปุ่มควบคุมสำหรับกดเปลี่ยนหน้าบนหน้าจอสัมผัสหรือเดสก์ท็อป */
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        #page-number {
+            font-size: 1rem;
+            color: #34495e;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>📖 คู่มือดูแลสุขภาพวัยเก๋า</h1>
+        <p>คลิกที่มุมภาพ ลากเพื่อพลิกหน้า หรือใช้ปุ่มควบคุมด้านล่างได้เลยครับ</p>
+    </header>
+
+    <div class="ebook-container">
+        <div id="ebook">
+            <!-- หน้าที่ 1 -->
+            <div class="page">
+                <img src="ขยับกายวัยเก๋า.png" alt="เคล็ดลับขยับกายวัยเก๋า แข็งแรงครบ 4 มิติ">
+            </div>
+            <!-- หน้าที่ 2 -->
+            <div class="page">
+                <img src="ดูแลฟันปลอม.png" alt="คู่มือดูแลฟันปลอมอย่างถูกวิธี">
+            </div>
+            <!-- หน้าที่ 3 -->
+            <div class="page">
+                <img src="ทริคบริหารสมอง.png" alt="6 ทริคบริหารสมอง ชะลอภาวะความจำเสื่อม">
+            </div>
+            <!-- หน้าที่ 4 -->
+            <div class="page">
+                <img src="ปรับบ้านให้ปลอดภัย.png" alt="เปลี่ยนบ้านเป็นพื้นที่ปลอดภัย ห่างไกลอุบัติเหตุลื่นล้ม">
+            </div>
+            <!-- หน้าที่ 5 -->
+            <div class="page">
+                <img src="กินให้ถูกหลัก.png" alt="วัยเก๋า...กินให้ถูกหลักโภชนาการ">
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn" id="prev-btn">⬅️ หน้าก่อนหน้า</button>
+        <span id="page-number">หน้า 1 / 5</span>
+        <button class="btn" id="next-btn">หน้าถัดไป ➡️</button>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // ตั้งค่าระบบ E-Book แบบพลิกหน้าเดียว (Single Page Mode) เพื่อให้เหมาะกับอินโฟกราฟิกแนวตั้งบนสมาร์ทโฟนและเว็บ
+            $('#ebook').turn({
+                display: 'single',
+                acceleration: true,
+                gradients: true,
+                elevation: 50,
+                when: {
+                    turned: function(event, page, view) {
+                        // อัปเดตตัวเลขหน้าปัจจุบัน
+                        $('#page-number').text('หน้า ' + page + ' / 5');
+                    }
+                }
+            });
+
+            // ปรับขนาดหน้ากระดาษให้เข้ากับกรอบตอนเริ่มต้น
+            resizeBook();
+
+            // จัดการอีเวนต์เมื่อกดปุ่มควบคุม
+            $('#prev-btn').click(function() {
+                $('#ebook').turn('previous');
+            });
+
+            $('#next-btn').click(function() {
+                $('#ebook').turn('next');
+            });
+
+            // รองรับการใช้ปุ่มลูกศรซ้าย-ขวาบนคีย์บอร์ด
+            $(window).bind('keydown', function(e){
+                if (e.keyCode == 37)
+                    $('#ebook').turn('previous');
+                else if (e.keyCode == 39)
+                    $('#ebook').turn('next');
+            });
+
+            // ฟังก์ชันคำนวณขนาดของ E-Book ใหม่เมื่อขนาดหน้าจอเปลี่ยนไป
+            $(window).resize(function() {
+                resizeBook();
+            });
+
+            function resizeBook() {
+                var containerWidth = $('.ebook-container').width();
+                var containerHeight = $('.ebook-container').height();
+                $('#ebook').turn('size', containerWidth, containerHeight);
+            }
+        });
+    </script>
+
+</body>
+</html>
